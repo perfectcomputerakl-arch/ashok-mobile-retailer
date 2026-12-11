@@ -3,7 +3,7 @@ const json=(x,s=200)=>new Response(JSON.stringify(x),{status:s,headers:{'content
 const uuid=()=>crypto.randomUUID();
 const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/=/g,'').replace(/\+/g,'-').replace(/\//g,'_');
 const un64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
-async function hash(p,salt=crypto.getRandomValues(new Uint8Array(16))){const k=await crypto.subtle.importKey('raw',enc.encode(p),'PBKDF2',false,['deriveBits']);return [b64(salt),b64(await crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:210000,hash:'SHA-256'},k,256))].join('.')}
+async function hash(p,salt=crypto.getRandomValues(new Uint8Array(16))){const k=await crypto.subtle.importKey('raw',enc.encode(p),'PBKDF2',false,['deriveBits']);return [b64(salt),b64(await crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:100000,hash:'SHA-256'},k,256))].join('.')}
 async function verify(p,h){const [s,v]=h.split('.');return (await hash(p,un64(s))).split('.')[1]===v}
 async function sign(p,secret){const k=await crypto.subtle.importKey('raw',enc.encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);return b64(await crypto.subtle.sign('HMAC',k,enc.encode(p)))}
 async function token(user,secret){const p=b64(enc.encode(JSON.stringify({id:user.id,email:user.email,name:user.name,role:user.role,exp:Date.now()+28800000})));return p+'.'+await sign(p,secret)}

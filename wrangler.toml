@@ -1,10 +1,12 @@
 name = "ashok-mobile-retailer"
 main = "src/index.js"
 compatibility_date = "2026-12-01"
+
 [assets]
 directory = "./public"
 binding = "ASSETS"
+
 [[d1_databases]]
 binding = "DB"
 database_name = "ashoka-mobile-db"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "b7d5642a-d9f3-4464-ad2c-a547a16a938d"

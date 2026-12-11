@@ -1,7 +1,7 @@
 const enc=new TextEncoder(), dec=new TextDecoder();
 const json=(x,s=200)=>new Response(JSON.stringify(x),{status:s,headers:{'content-type':'application/json','cache-control':'no-store'}});
 const uuid=()=>crypto.randomUUID();
-const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/=/g,'').replace(/\\+/g,'-').replace(/\\//g,'_');
+const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/=/g,'').replace(/\+/g,'-').replace(/\//g,'_');
 const un64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
 async function hash(p,salt=crypto.getRandomValues(new Uint8Array(16))){const k=await crypto.subtle.importKey('raw',enc.encode(p),'PBKDF2',false,['deriveBits']);return [b64(salt),b64(await crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:210000,hash:'SHA-256'},k,256))].join('.')}
 async function verify(p,h){const [s,v]=h.split('.');return (await hash(p,un64(s))).split('.')[1]===v}
@@ -26,6 +26,6 @@ export async function api(req,env){
  if(s.role==='admin'&&p==='/api/admin/retailers'&&m==='POST'){const b=await read(req);if(!b.email||!b.name||String(b.password||'').length<10)return json({error:'Name, email and password (10+ chars) required'},400);try{const id=uuid();await env.DB.prepare("INSERT INTO users(id,email,name,password_hash,role) VALUES(?,?,?,?, 'retailer')").bind(id,String(b.email).toLowerCase(),b.name,await hash(b.password)).run();return json({id,ok:true},201)}catch{return json({error:'Email already exists'},409)}}
  if(s.role==='admin'&&p==='/api/admin/retailers/status'&&m==='POST'){const b=await read(req);await env.DB.prepare("UPDATE users SET active=? WHERE id=? AND role='retailer'").bind(b.active?1:0,b.id).run();return json({ok:true})}
  if(s.role==='admin'&&p==='/api/admin/offers'&&m==='POST'){const b=await read(req);const id=uuid();await env.DB.prepare('INSERT INTO offers(id,title,message,starts_at,ends_at,active) VALUES(?,?,?,?,?,1)').bind(id,b.title,b.message,b.starts_at||null,b.ends_at||null).run();return json({id},201)}
- if(s.role==='admin'&&p==='/api/admin/inventory/csv'&&m==='POST'){const lines=(await req.text()).trim().split(/\\r?\\n/);let n=0;for(const line of lines.slice(1)){const [sku,q]=line.split(',');if(!sku||!/^\\d+$/.test(q||''))continue;const c=await env.DB.prepare('SELECT id FROM combos WHERE sku=?').bind(sku.trim()).first();if(c){await env.DB.prepare('INSERT INTO inventory(combo_id,quantity) VALUES(?,?) ON CONFLICT(combo_id) DO UPDATE SET quantity=excluded.quantity').bind(c.id,+q).run();n++}}return json({updated:n})}
+ if(s.role==='admin'&&p==='/api/admin/inventory/csv'&&m==='POST'){const lines=(await req.text()).trim().split(/\r?\n/);let n=0;for(const line of lines.slice(1)){const [sku,q]=line.split(',');if(!sku||!/^\d+$/.test(q||''))continue;const c=await env.DB.prepare('SELECT id FROM combos WHERE sku=?').bind(sku.trim()).first();if(c){await env.DB.prepare('INSERT INTO inventory(combo_id,quantity) VALUES(?,?) ON CONFLICT(combo_id) DO UPDATE SET quantity=excluded.quantity').bind(c.id,+q).run();n++}}return json({updated:n})}
  return json({error:'Not found'},404)
 }

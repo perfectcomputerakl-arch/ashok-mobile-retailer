@@ -1,1 +1,10 @@
-
+PRAGMA foreign_keys=ON;
+CREATE TABLE users(id TEXT PRIMARY KEY,email TEXT UNIQUE NOT NULL,name TEXT NOT NULL,password_hash TEXT NOT NULL,role TEXT NOT NULL CHECK(role IN('admin','retailer')),active INTEGER NOT NULL DEFAULT 1,created_at TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE models(id TEXT PRIMARY KEY,brand TEXT NOT NULL,model_name TEXT NOT NULL,UNIQUE(brand,model_name));
+CREATE TABLE combos(id TEXT PRIMARY KEY,sku TEXT UNIQUE NOT NULL,combo_brand TEXT NOT NULL,combo_name TEXT NOT NULL,description TEXT DEFAULT '',active INTEGER DEFAULT 1);
+CREATE TABLE compatibility(combo_id TEXT REFERENCES combos(id),model_id TEXT REFERENCES models(id),PRIMARY KEY(combo_id,model_id));
+CREATE TABLE price_slabs(id TEXT PRIMARY KEY,combo_id TEXT REFERENCES combos(id),min_qty INTEGER NOT NULL,unit_price REAL NOT NULL,UNIQUE(combo_id,min_qty));
+CREATE TABLE inventory(combo_id TEXT PRIMARY KEY REFERENCES combos(id),quantity INTEGER NOT NULL DEFAULT 0,updated_at TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE offers(id TEXT PRIMARY KEY,title TEXT NOT NULL,message TEXT NOT NULL,starts_at TEXT,ends_at TEXT,active INTEGER DEFAULT 1);
+CREATE TABLE orders(id TEXT PRIMARY KEY,retailer_id TEXT REFERENCES users(id),status TEXT DEFAULT 'pending',total REAL NOT NULL,created_at TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE order_items(id TEXT PRIMARY KEY,order_id TEXT REFERENCES orders(id),combo_id TEXT REFERENCES combos(id),quantity INTEGER NOT NULL,unit_price REAL NOT NULL);

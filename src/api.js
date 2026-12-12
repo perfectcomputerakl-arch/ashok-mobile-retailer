@@ -12,6 +12,7 @@ async function read(req){try{return await req.json()}catch{return {}}}
 export async function api(req,env){
  const u=new URL(req.url),p=u.pathname,m=req.method;
  if(p==='/api/health')return json({ok:true});
+ if(s.role==='admin'&&p==='/api/admin/device/reset'&&m==='POST'){const b=await read(req);await env.DB.prepare("UPDATE users SET device_id=NULL WHERE id=? AND role='retailer'").bind(b.id).run();return json({ok:true})}
  if(p==='/api/auth/login'&&m==='POST'){const b=await read(req),email=String(b.email||'').toLowerCase();let x=await env.DB.prepare('SELECT * FROM users WHERE email=?').bind(email).first();
  if(!x&&email===String(env.ADMIN_EMAIL||'mdothelp@gmail.com').toLowerCase()&&b.password===env.ADMIN_PASSWORD){const id=uuid(),ph=await hash(b.password);await env.DB.prepare("INSERT INTO users(id,email,name,password_hash,role) VALUES(?,?, 'Administrator',?,'admin')").bind(id,email,ph).run();x=await env.DB.prepare('SELECT * FROM users WHERE id=?').bind(id).first()}
  if(!x||!x.active||!await verify(String(b.password||''),x.password_hash))return json({error:'Invalid login'},401);

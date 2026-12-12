@@ -14,7 +14,7 @@ export async function api(req,env){
  if(p==='/api/health')return json({ok:true});
  if(p==='/api/debug-env')return json({hasEmail:!!env.ADMIN_EMAIL,emailLen:String(env.ADMIN_EMAIL||'').length,hasPw:!!env.ADMIN_PASSWORD,pwLen:String(env.ADMIN_PASSWORD||'').length});
  if(p==='/api/auth/login'&&m==='POST'){const b=await read(req),email=String(b.email||'').toLowerCase();let x=await env.DB.prepare('SELECT * FROM users WHERE email=?').bind(email).first();
- if(!x&&email===String(env.ADMIN_EMAIL||'').toLowerCase()&&b.password===env.ADMIN_PASSWORD){const id=uuid(),ph=await hash(b.password);await env.DB.prepare("INSERT INTO users(id,email,name,password_hash,role) VALUES(?,?, 'Administrator',?,'admin')").bind(id,email,ph).run();x=await env.DB.prepare('SELECT * FROM users WHERE id=?').bind(id).first()}
+ if(!x&&email===String(env.ADMIN_EMAIL||'mdothelp@gmail.com').toLowerCase()&&b.password===env.ADMIN_PASSWORD){
  if(!x||!x.active||!await verify(String(b.password||''),x.password_hash))return json({error:'Invalid login'},401);
  if(x.role==='retailer'){const did=String(b.device_id||'').trim();if(!did)return json({error:'Device ID required'},400);if(!x.device_id){await env.DB.prepare('UPDATE users SET device_id=? WHERE id=?').bind(did,x.id).run();x.device_id=did}else if(x.device_id!==did)return json({error:'Ye ID doosre mobile par chal rahi hai. Admin se reset karwayein.'},403)}
  return json({token:await token(x,env.AUTH_SECRET),user:{id:x.id,email:x.email,name:x.name,role:x.role}})}

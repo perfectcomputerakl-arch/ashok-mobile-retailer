@@ -53,6 +53,13 @@
 </div>
 
 <div class="box">
+  <b>E. Admin password hash banao</b>
+  <input id="newPw" type="password" placeholder="Naya admin password" autocomplete="off">
+  <button onclick="makeHash()">9. Hash banao</button>
+  <input id="hashOut" placeholder="Yahan hash aayega" readonly onclick="this.select()">
+</div>
+
+<div class="box">
   <b>Result</b>
   <pre id="out">Yahan result aayega.</pre>
 </div>
@@ -61,7 +68,9 @@
   let ADMIN = null;
   const TOKENS = {}; // device ID ke hisaab se token save hota hai
 
-  const $ = id => document.getElementById(id).value.trim();
+  // Email aur device ID trim hote hain, password nahi (hash match ke liye exact chahiye)
+  const val = id => document.getElementById(id).value.trim();
+  const raw = id => document.getElementById(id).value;
 
   async function call(path, opts = {}, token) {
     const headers = { 'content-type': 'application/json' };
@@ -89,13 +98,13 @@
     const res = await call('/api/admin/retailers', {}, ADMIN);
     if (!Array.isArray(res.data)) return { error: res };
     const found = res.data.find(r => r.email === email);
-    return found ? { id: found.id } : { error: 'Retailer nahi mila: ' + email };
+    return found ? { id: found.id } : { error: { status: 0, data: 'Retailer nahi mila: ' + email } };
   }
 
   async function adminLogin() {
     const res = await call('/api/auth/login', {
       method: 'POST',
-      body: JSON.stringify({ email: $('aEmail'), password: $('aPass') })
+      body: JSON.stringify({ email: val('aEmail'), password: raw('aPass') })
     });
     if (res.data && res.data.token) ADMIN = res.data.token;
     show('Admin login', res);
@@ -105,23 +114,23 @@
     if (!needAdmin()) return;
     const res = await call('/api/admin/retailers', {
       method: 'POST',
-      body: JSON.stringify({ email: $('rEmail'), name: $('rName'), password: $('rPass') })
+      body: JSON.stringify({ email: val('rEmail'), name: val('rName'), password: raw('rPass') })
     }, ADMIN);
     show('Retailer banao', res);
   }
 
   async function loginRetailer() {
-    const dev = $('devId');
+    const dev = val('devId');
     const res = await call('/api/auth/login', {
       method: 'POST',
-      body: JSON.stringify({ email: $('rEmail'), password: $('rPass'), device_id: dev })
+      body: JSON.stringify({ email: val('rEmail'), password: raw('rPass'), device_id: dev })
     });
     if (res.data && res.data.token) TOKENS[dev] = res.data.token;
     show('Retailer login (device: ' + dev + ')', res);
   }
 
   async function checkToken() {
-    const dev = $('devId');
+    const dev = val('devId');
     const t = TOKENS[dev];
     if (!t) {
       document.getElementById('out').textContent =
@@ -134,8 +143,8 @@
 
   async function resetDevice() {
     if (!needAdmin()) return;
-    const r = await getRetailerId($('rEmail'));
-    if (r.error) return show('Reset', r.error || { status: 0, data: r });
+    const r = await getRetailerId(val('rEmail'));
+    if (r.error) return show('Device reset', r.error);
     const res = await call('/api/admin/retailers/reset-device', {
       method: 'POST', body: JSON.stringify({ id: r.id })
     }, ADMIN);
@@ -144,19 +153,9 @@
 
   async function setStatus(active) {
     if (!needAdmin()) return;
-    const r = await getRetailerId($('rEmail'));
-    if (r.error) return show('Status', r.error || { status: 0, data: r });
+    const r = await getRetailerId(val('rEmail'));
+    if (r.error) return show(active ? 'Retailer activate' : 'Retailer deactivate', r.error);
     const res = await call('/api/admin/retailers/status', {
       method: 'POST', body: JSON.stringify({ id: r.id, active })
     }, ADMIN);
-    show(active ? 'Retailer activate' : 'Retailer deactivate', res);
-  }
-
-  async function listRetailers() {
-    if (!needAdmin()) return;
-    const res = await call('/api/admin/retailers', {}, ADMIN);
-    show('Retailers list', res);
-  }
-</script>
-</body>
-</html>
+    show(active ? 'Retailer

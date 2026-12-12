@@ -56,6 +56,8 @@
   document.querySelectorAll('[data-tab]').forEach(button => button.addEventListener('click', () => {
     document.querySelectorAll('.tabs [data-tab]').forEach(b => b.classList.toggle('active', b === button));
     document.querySelectorAll('.tab').forEach(tab => tab.classList.toggle('active', tab.id === button.dataset.tab));
+    if (button.dataset.tab === 'offersTab') loadOffers();
+    if (button.dataset.tab === 'ordersTab') loadOrders();
   }));
 
   async function loadRetailers() {

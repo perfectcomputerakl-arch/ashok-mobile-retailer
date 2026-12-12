@@ -106,13 +106,30 @@
   });
 
   async function loadOrders() {
-    $('orderRows').innerHTML = '<tr><td colspan="5">Loading…</td></tr>';
+    $('orderRows').innerHTML = '<tr><td colspan="6">Loading…</td></tr>';
     try {
       const data = await request('/orders');
-      const rows = data.results || data || [];
-      $('orderRows').innerHTML = rows.length ? rows.map(o => `<tr><td>${escapeHtml(o.id)}</td><td>${escapeHtml(o.retailer_id)}</td><td>₹${Number(o.total || 0).toFixed(2)}</td><td>${escapeHtml(o.status)}</td><td>${o.created_at ? new Date(o.created_at + (o.created_at.endsWith('Z') ? '' : 'Z')).toLocaleString() : '—'}</td></tr>`).join('') : '<tr><td colspan="5">No orders yet.</td></tr>';
+      const rows = data.results || [];
+      const statuses = ['pending', 'confirmed', 'dispatched', 'completed', 'cancelled'];
+      $('orderRows').innerHTML = rows.length ? rows.map(o => `<tr>
+        <td>${escapeHtml(o.id).slice(0, 8)}</td>
+        <td>${escapeHtml(o.retailer_id).slice(0, 8)}</td>
+        <td>₹${Number(o.total || 0).toFixed(2)}</td>
+        <td>${escapeHtml(o.status)}</td>
+        <td>${o.created_at ? new Date(o.created_at + 'Z').toLocaleString() : '—'}</td>
+        <td><select data-order-id="${escapeHtml(o.id)}">
+          ${statuses.map(s => `<option value="${s}" ${s === o.status ? 'selected' : ''}>${s}</option>`).join('')}
+        </select></td>
+      </tr>`).join('') : '<tr><td colspan="6">No orders yet.</td></tr>';
+
+      $('orderRows').querySelectorAll('select[data-order-id]').forEach(sel => sel.addEventListener('change', async () => {
+        try {
+          await request('/admin/orders/status', { method: 'POST', body: JSON.stringify({ id: sel.dataset.orderId, status: sel.value }) });
+          loadOrders();
+        } catch (error) { alert(error.message); loadOrders(); }
+      }));
     } catch (error) {
-      $('orderRows').innerHTML = `<tr><td colspan="5" class="error">${escapeHtml(error.message)}</td></tr>`;
+      $('orderRows').innerHTML = `<tr><td colspan="6" class="error">${escapeHtml(error.message)}</td></tr>`;
     }
   }
 
@@ -122,7 +139,7 @@
     $('offerList').textContent = 'Loading…';
     try {
       const data = await request('/offers');
-      const rows = data.results || data || [];
+      const rows = data.results || [];
       $('offerList').innerHTML = rows.length ? rows.map(o => `<article class="card" style="margin:10px 0"><b>${escapeHtml(o.title)}</b><p>${escapeHtml(o.message)}</p><span class="small">${escapeHtml(o.starts_at || 'Immediately')} → ${escapeHtml(o.ends_at || 'No end date')}</span></article>`).join('') : 'No active offers.';
     } catch (error) { $('offerList').textContent = error.message; }
   }

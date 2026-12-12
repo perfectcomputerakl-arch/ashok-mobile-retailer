@@ -47,7 +47,7 @@ export async function api(req,env){
    return json({token:await token(x,env.AUTH_SECRET),user:{id:x.id,email:x.email,name:x.name,role:x.role}});
  }
 
- // ---------- SESSION CHECK (login ke baad sab routes) ----------
+ // ---------- SESSION CHECK ----------
  const s=await session(req,env);
  if(!s) return json({error:'Login required'},401);
 
@@ -124,6 +124,14 @@ export async function api(req,env){
    if((p==='/api/admin/retailers/reset-device'||p==='/api/admin/device/reset')&&m==='POST'){
      const b=await read(req);
      await env.DB.prepare("UPDATE users SET device_id=NULL WHERE id=? AND role='retailer'").bind(b.id).run();
+     return json({ok:true});
+   }
+
+   if(p==='/api/admin/orders/status'&&m==='POST'){
+     const b=await read(req);
+     const allowed=['pending','confirmed','dispatched','completed','cancelled'];
+     if(!allowed.includes(b.status)) return json({error:'Invalid status'},400);
+     await env.DB.prepare('UPDATE orders SET status=? WHERE id=?').bind(b.status,b.id).run();
      return json({ok:true});
    }
 
